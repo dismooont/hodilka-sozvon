@@ -62,7 +62,7 @@ main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);gap:2
 .bsvg .sl{font:900 21px var(--disp);fill:#fff}
 .bsvg .sm{font:500 11px var(--mono);fill:#8FE3EA}.bsvg .sm.d{fill:#1F222F;font-size:13px}
 .bsvg .cf .fr{fill:none;stroke:#1F222F;stroke-width:3}.bsvg .cf rect{fill:#FF4A1A}
-.bsvg .tk{transition:transform .24s ease}
+.bsvg .tk{transition:transform .17s ease}
 .bsvg .tk .body{stroke:#fff;stroke-width:3}
 .bsvg .tk .ti{font:800 11px Onest,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
 .bsvg .tk .ring{fill:none;stroke-width:3;opacity:0}
@@ -481,21 +481,21 @@ function drawBlitz(kind){
   S.q={k:kind,i};S.phase="blitz";S.reveal=false;
 }
 async function step(p,dir,n){
-  for(let s=0;s<n;s++){if(dir>0&&p.pos>=S.N)break;if(dir<0&&p.pos<=0)break;p.pos+=dir;renderTokens(p.id);sync();await sleep(260);}
+  for(let s=0;s<n;s++){if(dir>0&&p.pos>=S.N)break;if(dir<0&&p.pos<=0)break;p.pos+=dir;renderTokens(p.id);sync();await sleep(190);}
 }
 async function roll(){
   if(!HOST||S.phase!=="roll"||busy)return;
   snap();busy=true;const p=cur(),bonusRoll=S.q&&S.q.k==="bonus";
   S.phase="moving";S.rolling=true;renderPanel();sync();$("undo").disabled=true;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  for(let t=0;t<(reduce?1:10);t++){S.die=1+Math.floor(Math.random()*6);const d=$("die");if(d)d.outerHTML=dieHTML(S.die,true);await sleep(80);}
+  for(let t=0;t<(reduce?1:8);t++){S.die=1+Math.floor(Math.random()*6);const d=$("die");if(d)d.outerHTML=dieHTML(S.die,true);await sleep(75);}
   const v=1+Math.floor(Math.random()*6);S.die=v;S.rolling=false;renderPanel();sync();
-  await sleep(450);
+  await sleep(230);
   const from=p.pos;await step(p,1,v);
   let msg=`${p.name}: ${bonusRoll?"бонусный бросок, ":""}выпало ${v}, клетка ${from} → ${p.pos}`;
   if(p.pos>=S.N){p.place=++S.places;S.win=p.id;log(msg+" — финиш, "+p.place+" место!");ev(`${p.name} на финише — ${p.place} место!`,"ok");busy=false;nextTurn();render();return;}
   let ty=L.t[p.pos];
-  if(ty==="portal"){await sleep(350);const d=L.portal[p.pos];msg+=`, портал → ${d}`;p.pos=d;renderTokens(p.id);sync();await sleep(300);ty=L.t[p.pos];}
+  if(ty==="portal"){await sleep(200);const d=L.portal[p.pos];msg+=`, портал → ${d}`;p.pos=d;renderTokens(p.id);sync();await sleep(200);ty=L.t[p.pos];}
   busy=false;
   if(ty==="bonus"){log(msg+", бонусная клетка");ev(`Выпало ${v}. Бонусная клетка: верный ответ даст ещё один бросок.`,"ok");drawBlitz("bonus");render();return;}
   if(ty==="pen"){log(msg+", штрафная клетка");ev(`Выпало ${v}. Штрафная клетка: ошибка откинет на 3 назад.`,"bad");drawBlitz("pen");render();return;}
