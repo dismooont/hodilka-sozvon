@@ -115,7 +115,12 @@ input[type=text]{min-height:44px;font:16px Onest,sans-serif;padding:8px 12px;bor
 .log li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--teal);margin:0 8px 2px 0}
 .hint{font-size:13px;color:var(--mut)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(14,24,29,.55);display:grid;place-items:center;padding:16px;overflow:auto}
-.modal .card{width:min(640px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal .card{width:min(640px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100dvh - 32px);overflow:auto}
+.leftq{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.leftq li{display:flex;gap:12px;align-items:flex-start;background:var(--box);border-radius:14px;padding:10px 12px}
+.leftq .qn{min-width:36px;height:36px;font-size:21px;border-radius:10px;flex:none}
+.leftq .tag{font-size:16px}.leftq p{margin:2px 0 0;font-size:15px;font-weight:500}
+.allok{background:var(--teal-soft);border-radius:14px;padding:12px 14px;font-weight:700;margin:8px 0 0}
 .modal h2{margin:0 0 4px;font:900 40px/1 var(--disp);color:var(--teal);text-transform:uppercase}
 .modal h3{margin:18px 0 8px;font:800 20px/1 var(--disp);color:var(--teal);text-transform:uppercase}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -191,7 +196,7 @@ function layout(N){
   for(const f of[.28,.62]){const s=Math.round(N*f);let d=s+4;while(t[d])d++;t[s]="portal";portal[s]=d;}
   return{t,portal};
 }
-const fresh=()=>({N:31,players:[],turn:0,phase:"setup",q:null,usedMain:[],usedBlitz:[],ev:null,log:[],places:0,die:1,rolling:false,win:null,reveal:false,showGrid:false,results:false,room:"",kicked:[]});
+const fresh=()=>({N:31,players:[],turn:0,phase:"setup",q:null,usedMain:[],usedBlitz:[],ev:null,log:[],places:0,die:1,rolling:false,win:null,reveal:false,showGrid:false,results:false,room:"",kicked:[],done:{}});
 let S=fresh(),L=layout(S.N),undo=[],busy=false;
 let ANS=ls.get(ANSKEY);
 let me=HOST?null:ls.get(MEKEY), gotState=false, pendingRoll=false, seenWin=null, seenRes=false, startedAt=Date.now();
@@ -253,6 +258,7 @@ function playerMsg(k,d){
   S.die=Math.max(1,Math.min(6,+S.die||1));S.turn=+S.turn||0;S.log=Array.isArray(S.log)?S.log.map(String):[];
   S.kicked=Array.isArray(S.kicked)?S.kicked.map(String):[];
   if(S.q)S.q={k:String(S.q.k),i:+S.q.i||0};
+  const dn={};if(S.done&&typeof S.done==="object")for(const k in S.done)if(MAIN[+k]&&(S.done[k]==="ok"||S.done[k]==="bad"))dn[+k]=S.done[k];S.done=dn;
   if(S.N!==n||!$("bsvg")){L=layout(S.N);buildBoard();}
   if(!S.results)seenRes=false;
   render();
@@ -416,6 +422,15 @@ function renderPanel(){
   if(S.log.length)h+=`<div class="card"><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>`;
   P.innerHTML=h;
 }
+function leftIdx(){return MAIN.map((_,i)=>i).filter(i=>!S.done[i]);}
+function leftHTML(){
+  const left=leftIdx(),bad=MAIN.map((_,i)=>i).filter(i=>S.done[i]==="bad");
+  let h=`<h3>Не обговорили на игре: ${left.length} из ${MAIN.length}</h3>`;
+  h+=left.length?`<ol class="leftq">${left.map(i=>`<li><span class="qn">${i+1}</span><div><span class="tag">${esc(MAIN[i][0])}</span><p>${fmt(MAIN[i][1])}</p></div></li>`).join("")}</ol>${HOST?'<div class="row"><button class="btn" data-act="copyleft">Скопировать список</button></div>':""}`
+    :`<p class="allok">Все ${MAIN.length} вопросов обговорили.</p>`;
+  if(bad.length)h+=`<p class="hint">Обговорили, но не зачли: № ${bad.map(i=>i+1).join(", ")}.</p>`;
+  return h;
+}
 function standings(){
   const st=[...S.players].sort((a,b)=>(a.place||99)-(b.place||99)||b.pos-a.pos||b.ok-a.ok);
   return `<ol class="stand">${st.map((p,i)=>`<li><span class="place">${i+1}</span><span class="tok" style="background:${p.color};animation:none">${esc(ini(p.name))}</span><b>${esc(p.name)}</b><span class="sp">${p.place?"финиш":"клетка "+p.pos} · зачтено ${p.ok} · не зачтено ${p.bad}</span></li>`).join("")}</ol>`;
@@ -445,7 +460,7 @@ function renderModal(){
     if(p)h=`<div class="modal"><div class="card win" style="text-align:center"><h2>Финиш!</h2><p class="big" style="color:${p.color}">${esc(p.name)}</p><p style="font-size:18px">${p.place} место · зачтено ответов: ${p.ok}</p>
     <div class="row">${HOST?(more?'<button class="btn pri" data-act="cont">Играем дальше</button>':"")+'<button class="btn" data-act="results">Итоги</button>':'<button class="btn pri" data-act="seenwin">Ок</button>'}</div></div></div>`;
   }else if(S.results&&!seenRes){
-    h=`<div class="modal"><div class="card"><h2>Итоги</h2>${standings()}<div class="row">${HOST?'<button class="btn pri" data-act="closeres">Вернуться к игре</button><button class="btn oro" data-act="newg2">Новая игра</button>':'<button class="btn pri" data-act="seenres">Закрыть</button>'}</div></div></div>`;
+    h=`<div class="modal"><div class="card"><h2>Итоги</h2>${standings()}${leftHTML()}<div class="row">${HOST?'<button class="btn pri" data-act="closeres">Вернуться к игре</button><button class="btn oro" data-act="newg2">Новая игра</button>':'<button class="btn pri" data-act="seenres">Закрыть</button>'}</div></div></div>`;
   }
   const keep=focus&&(focus==="setn"||focus==="joinn")?$(focus).value:null;
   if(M.innerHTML!==h)M.innerHTML=h;
@@ -521,6 +536,7 @@ document.addEventListener("click",e=>{
   if(a==="copy"){const v=link();try{navigator.clipboard.writeText(v).then(()=>{t.textContent="Скопировано";setTimeout(()=>renderTop(),1500);},()=>{});}catch(x){}const i=$("roomlink");if(i)i.select();return;}
   if(a==="seenwin"){seenWin=S.win;renderModal();return;}
   if(a==="seenres"){seenRes=true;renderModal();return;}
+  if(a==="copyleft"){const txt="Не обговорили на игре:\n"+leftIdx().map(i=>`${i+1}. ${MAIN[i][0]}: ${MAIN[i][1].replace(/`/g,"")}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>{t.textContent="Скопировано";},()=>{});}catch(x){}return;}
   if(!HOST){
     if(a==="roll"&&!pendingRoll){pendingRoll=true;send("act",{type:"roll"});renderPanel();setTimeout(()=>{if(pendingRoll){pendingRoll=false;renderPanel();}},5000);}
     if(a==="again"&&me){send("join",{name:me.name,again:true});}
@@ -539,8 +555,8 @@ document.addEventListener("click",e=>{
   else if(a==="grid"){S.showGrid=!S.showGrid;renderPanel();}
   else if(a==="reveal"){S.reveal=true;renderPanel();}
   else if(a==="swap"){snap();const i=S.q.i;drawMain();S.usedMain=S.usedMain.filter(x=>x!==i);render();}
-  else if(a==="ok"){snap();p.ok++;log(`${p.name}: вопрос ${S.q.i+1} зачтён`);ev(`Вопрос ${S.q.i+1} зачтён!`,"ok");S.phase="roll";render();}
-  else if(a==="bad"){snap();p.bad++;log(`${p.name}: вопрос ${S.q.i+1} не зачтён`);ev(`${p.name}: вопрос ${S.q.i+1} не зачтён, ход переходит.`,"bad");nextTurn();render();}
+  else if(a==="ok"){snap();p.ok++;S.done[S.q.i]="ok";log(`${p.name}: вопрос ${S.q.i+1} зачтён`);ev(`Вопрос ${S.q.i+1} зачтён!`,"ok");S.phase="roll";render();}
+  else if(a==="bad"){snap();p.bad++;S.done[S.q.i]="bad";log(`${p.name}: вопрос ${S.q.i+1} не зачтён`);ev(`${p.name}: вопрос ${S.q.i+1} не зачтён, ход переходит.`,"bad");nextTurn();render();}
   else if(a==="roll")roll();
   else if(a==="bok")blitzGrade(true);
   else if(a==="bbad")blitzGrade(false);
