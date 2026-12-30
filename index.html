@@ -197,8 +197,8 @@ textarea{font:15px/1.45 var(--mono);padding:9px 12px;border-radius:12px;border:2
 <div id="modal" class="gameo"></div>
 <div id="dlg"></div>
 <input type="file" id="qfile" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json" multiple hidden aria-hidden="true" tabindex="-1">
-<script src="parser.js?v=4"></script>
-<script src="sets.js?v=4"></script>
+<script src="parser.js?v=5"></script>
+<script src="sets.js?v=5"></script>
 
 <script>
 {
@@ -249,9 +249,10 @@ function useSet(s){
   SET=s;MAIN=s.main.map(m=>[m.t,m.q]);BLITZ=s.blitz.map(b=>b.q);ANS={main:s.main.map(m=>[m.a||"",m.c||""]),blitz:s.blitz.map(b=>b.a||"")};
   const n=MAIN.length;S.usedMain=S.usedMain.filter(i=>i<n);S.usedBlitz=S.usedBlitz.filter(i=>i<BLITZ.length);for(const k in S.done)if(+k>=n)delete S.done[k];
   if(S.q&&S.phase!=="roll"&&S.q.i>=(S.q.k==="main"||S.q.m?n:BLITZ.length)){S.q=null;S.phase="pick";}
-  pubSet();
+  S.sv=setVer();pubSet();
 }
-function pubSet(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"set",JSON.stringify({title:SET.title,main:MAIN,blitz:BLITZ}),{qos:1,retain:true});}catch(e){}}
+function setVer(){let h=7;for(const c of JSON.stringify([SET.title,MAIN,BLITZ]))h=(h*31+c.charCodeAt(0))|0;return h;}
+function pubSet(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"set",JSON.stringify({v:S.sv,title:SET.title,main:MAIN,blitz:BLITZ}),{qos:1,retain:true});}catch(e){}}
 
 /* ---------- сеть ---------- */
 let cli=null,curRoom="",net="off",lastSeen={};
@@ -267,20 +268,21 @@ function startNet(){
   if(MODE==="lobby"){wipePending();return;}
   if(HOST){if(S.room)openConn(S.room);else tryBroker(0);}else openConn(ROOMQ);
 }
+const TRY=[1,0,2];
 function tryBroker(i){
-  if(i>=BROKERS.length){setNet("off");return;}
-  const code=rid(4)+i,c=openConn(code);
-  const t=setTimeout(()=>{if(!c.connected){c.end(true);tryBroker(i+1);}},7000);
+  if(i>=TRY.length){setNet("off");return;}
+  const code=rid(4)+TRY[i],c=openConn(code);
+  const t=setTimeout(()=>{if(!c.connected){c.end(true);tryBroker(i+1);}},10000);
   c.once("connect",()=>{clearTimeout(t);S.room=code;render();});
 }
 function openConn(code){
   const i=+code.slice(-1)||0;curRoom=code;
-  const c=mqtt.connect(TESTB||BROKERS[i]||BROKERS[0],{clientId:"hz"+rid(10).toLowerCase(),reconnectPeriod:3000,connectTimeout:8000,keepalive:30,clean:true});
+  const c=mqtt.connect(TESTB||BROKERS[i]||BROKERS[0],{clientId:"hz"+rid(10).toLowerCase(),reconnectPeriod:3000,connectTimeout:12000,keepalive:30,clean:true});
   cli=c;setNet("wait");
   c.on("connect",()=>{
     if(c!==cli)return;setNet("on");const b=base(code);
-    if(HOST){c.subscribe([b+"join",b+"act",b+"ping"],{qos:1});pubSet();sync();}
-    else{c.subscribe([b+"set",b+"state"],{qos:1});if(me)send("join",{name:me.name});}
+    if(HOST){c.subscribe([b+"hello",b+"join",b+"act",b+"ping"],{qos:1});pubSet();sync();}
+    else{c.subscribe([b+"set",b+"state"],{qos:1},()=>hello(true));if(me)send("join",{name:me.name});}
   });
   c.on("reconnect",()=>{if(c===cli)setNet("wait");});c.on("offline",()=>{if(c===cli)setNet("wait");});c.on("error",()=>{});
   c.on("message",(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=="object")return;
@@ -289,8 +291,16 @@ function openConn(code){
 }
 function sync(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"state",JSON.stringify(S),{qos:1,retain:true});}catch(e){}}
 function send(k,d){if(!cli||!cli.connected||!me)return;try{cli.publish(base(curRoom)+k,JSON.stringify(Object.assign({cid:me.cid},d)),{qos:1});}catch(e){}}
+/* не полагаемся на сохранённые сообщения сервера: ученик сам просит вопросы и поле, пока не получит */
+let helloT=0;
+function hello(force){
+  if(MODE!=="view"||closed||!cli||!cli.connected)return;
+  if(force===true||!gotState||!SET||SET.v!==S.sv)try{cli.publish(base(curRoom)+"hello",JSON.stringify({cid:me?me.cid:"new"}),{qos:1});}catch(e){}
+}
+if(MODE==="view")setInterval(hello,2500);
 function hostMsg(k,d){
   if(dead)return;
+  if(k==="hello"){if(!helloT)helloT=setTimeout(()=>{helloT=0;pubSet();sync();},250);return;}
   if(typeof d.cid!=="string")return;const cid=d.cid.slice(0,40);lastSeen[cid]=Date.now();
   const p=S.players.find(x=>x.cid===cid);
   if(k==="join"){
@@ -304,7 +314,7 @@ function hostMsg(k,d){
 }
 function playerMsg(k,d){
   if(k==="set"&&Array.isArray(d.main)){
-    const T=x=>String(x==null?"":x).slice(0,3000);SET={title:T(d.title).slice(0,60)};
+    const T=x=>String(x==null?"":x).slice(0,3000);SET={v:d.v,title:T(d.title).slice(0,60)};
     MAIN=d.main.slice(0,300).map(m=>Array.isArray(m)?[T(m[0]),T(m[1])]:["",""]);BLITZ=(Array.isArray(d.blitz)?d.blitz:[]).slice(0,300).map(T);render();return;
   }
   if(k==="state"&&d.closed){closed=true;gotState=false;S=fresh();me=null;try{localStorage.removeItem(MEKEY)}catch(e){}render();return;}
@@ -598,7 +608,7 @@ async function blitzGrade(ok){
   busy=true;S.phase="moving";renderPanel();sync();const from=p.pos;await step(p,-1,3);busy=false;
   log(`${p.name}: штраф, ${from} → ${p.pos}`);ev(`${p.name}: штраф, откат на клетку ${p.pos}.`,"bad");nextTurn();render();
 }
-function newGame(){snap();const keep=S.players.map(p=>({...p,pos:0,ok:0,bad:0,place:0}));const N=S.N,room=S.room,kicked=S.kicked;S=fresh();Object.assign(S,{N,room,kicked,players:keep});L=layout(S.N);buildBoard();render();}
+function newGame(){snap();const keep=S.players.map(p=>({...p,pos:0,ok:0,bad:0,place:0}));const N=S.N,room=S.room,kicked=S.kicked;const sv=S.sv;S=fresh();Object.assign(S,{N,room,kicked,sv,players:keep});L=layout(S.N);buildBoard();render();}
 
 /* ---------- события ---------- */
 document.addEventListener("click",e=>{
@@ -649,7 +659,7 @@ document.addEventListener("keydown",e=>{
 if(HOST){
   $("newg").onclick=()=>{if(!busy)newGame();};
   $("finish").onclick=()=>{if(!busy&&S.phase!=="setup"){S.results=true;render();}};
-  $("undo").onclick=()=>{if(busy||!undo.length)return;const n=S.N,room=S.room;S=JSON.parse(undo.pop());S.room=room;L=layout(S.N);if(n!==S.N)buildBoard();render();};
+  $("undo").onclick=()=>{if(busy||!undo.length)return;const n=S.N,room=S.room;const sv=S.sv;S=JSON.parse(undo.pop());S.room=room;S.sv=sv;L=layout(S.N);if(n!==S.N)buildBoard();render();};
   $("showAns").onchange=e=>{try{localStorage.setItem(ANSKEY+"-show",e.target.checked?"1":"0");}catch(x){}renderPanel();};
 }
 /* ---------- наборы вопросов ---------- */
