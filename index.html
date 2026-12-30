@@ -197,8 +197,8 @@ textarea{font:15px/1.45 var(--mono);padding:9px 12px;border-radius:12px;border:2
 <div id="modal" class="gameo"></div>
 <div id="dlg"></div>
 <input type="file" id="qfile" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json" multiple hidden aria-hidden="true" tabindex="-1">
-<script src="parser.js?v=5"></script>
-<script src="sets.js?v=5"></script>
+<script src="parser.js?v=6"></script>
+<script src="sets.js?v=6"></script>
 
 <script>
 {
@@ -206,11 +206,13 @@ let MAIN=[],BLITZ=[],SET=null;
 const COLORS=["#00919E","#FF4A1A","#6C4CF0","#E2438A","#2E9E4E","#2B6CDB","#D99A00","#1F222F","#9A5B2E","#0FB2CC"];
 const SIZES={23:["Короткое","24 клетки · ≈6 верных ответов"],31:["Обычное","32 клетки · ≈8 верных ответов"],39:["Длинное","40 клеток · ≈10 верных ответов"]};
 const COLS=8;
-const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+
 const LIBS=["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js","https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"];
 const qs=new URLSearchParams(location.search);
 const ROOMQ=(qs.get("r")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
 const TESTB=qs.get("broker");
+/* бесплатные серверы связи ненадёжны поодиночке, поэтому все сидят сразу на всех */
+const BROKERS=TESTB?TESTB.split(","):["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://broker-cn.emqx.io:8084/mqtt"];
 const KEY="hodilka-online-v1", ANSKEY="hodilka-answers-v1", MEKEY="hodilka-me-"+ROOMQ, ROOMSKEY="hodilka-rooms-v1", SETSKEY="hodilka-sets-v1", WIPEKEY="hodilka-wipe-v1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -252,10 +254,13 @@ function useSet(s){
   S.sv=setVer();pubSet();
 }
 function setVer(){let h=7;for(const c of JSON.stringify([SET.title,MAIN,BLITZ]))h=(h*31+c.charCodeAt(0))|0;return h;}
-function pubSet(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"set",JSON.stringify({v:S.sv,title:SET.title,main:MAIN,blitz:BLITZ}),{qos:1,retain:true});}catch(e){}}
+function pubSet(){if(HOST&&!dead&&SET)pub("set",{n:seq(),v:S.sv,title:SET.title,main:MAIN,blitz:BLITZ});}
 
 /* ---------- сеть ---------- */
-let cli=null,curRoom="",net="off",lastSeen={};
+let conns=[],curRoom="",net="wait",lastSeen={},sq=0,lastN=0,lastSetN=0;const seen=new Set();
+const seq=()=>sq=Math.max(sq+1,Date.now());
+const live=()=>conns.some(c=>c.connected);
+function pub(k,d){if(!curRoom)return;const m=JSON.stringify(d);for(const c of conns)if(c.connected)try{c.publish(base(curRoom)+k,m,{qos:1});}catch(e){}}
 const base=code=>"ezh-hodilka-v1/"+code+"/";
 function setNet(s){net=s;if(MODE==="lobby")return;renderTop();if(!HOST||S.phase==="setup")renderModal();}
 function loadLib(i){
@@ -266,37 +271,28 @@ function loadLib(i){
 function startNet(){
   if(!window.mqtt){setNet("off");return;}
   if(MODE==="lobby"){wipePending();return;}
-  if(HOST){if(S.room)openConn(S.room);else tryBroker(0);}else openConn(ROOMQ);
-}
-const TRY=[1,0,2];
-function tryBroker(i){
-  if(i>=TRY.length){setNet("off");return;}
-  const code=rid(4)+TRY[i],c=openConn(code);
-  const t=setTimeout(()=>{if(!c.connected){c.end(true);tryBroker(i+1);}},10000);
-  c.once("connect",()=>{clearTimeout(t);S.room=code;render();});
+  if(HOST&&!S.room){S.room=rid(5);render();}
+  openConn(HOST?S.room:ROOMQ);
 }
 function openConn(code){
-  const i=+code.slice(-1)||0;curRoom=code;
-  const c=mqtt.connect(TESTB||BROKERS[i]||BROKERS[0],{clientId:"hz"+rid(10).toLowerCase(),reconnectPeriod:3000,connectTimeout:12000,keepalive:30,clean:true});
-  cli=c;setNet("wait");
-  c.on("connect",()=>{
-    if(c!==cli)return;setNet("on");const b=base(code);
-    if(HOST){c.subscribe([b+"hello",b+"join",b+"act",b+"ping"],{qos:1});pubSet();sync();}
-    else{c.subscribe([b+"set",b+"state"],{qos:1},()=>hello(true));if(me)send("join",{name:me.name});}
-  });
-  c.on("reconnect",()=>{if(c===cli)setNet("wait");});c.on("offline",()=>{if(c===cli)setNet("wait");});c.on("error",()=>{});
-  c.on("message",(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=="object")return;
-    const k=t.slice(base(code).length);HOST?hostMsg(k,d):playerMsg(k,d);});
-  return c;
+  curRoom=code;setNet("wait");setTimeout(()=>{if(net!=="on")setNet("off");},25000);
+  const b=base(code),upd=()=>{const v=live()?"on":net==="on"?"wait":net;if(v!==net)setNet(v);};
+  conns=BROKERS.map(u=>{
+    const c=mqtt.connect(u,{clientId:"hz"+rid(10).toLowerCase(),reconnectPeriod:4000,connectTimeout:12000,keepalive:20,clean:true});
+    c.on("connect",()=>{upd();
+      if(HOST)c.subscribe([b+"hello",b+"join",b+"act",b+"ping"],{qos:1},()=>{pubSet();sync();});
+      else c.subscribe([b+"set",b+"state"],{qos:1},()=>{hello(true);if(me)send("join",{name:me.name});});});
+    for(const e of["close","offline","reconnect"])c.on(e,upd);c.on("error",()=>{});
+    c.on("message",(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=="object")return;
+      const k=t.slice(b.length);
+      if(HOST){if(d.mid){if(seen.has(d.mid))return;seen.add(d.mid);if(seen.size>500)seen.delete(seen.values().next().value);}hostMsg(k,d);}else playerMsg(k,d);});
+    return c;});
 }
-function sync(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"state",JSON.stringify(S),{qos:1,retain:true});}catch(e){}}
-function send(k,d){if(!cli||!cli.connected||!me)return;try{cli.publish(base(curRoom)+k,JSON.stringify(Object.assign({cid:me.cid},d)),{qos:1});}catch(e){}}
-/* не полагаемся на сохранённые сообщения сервера: ученик сам просит вопросы и поле, пока не получит */
+function sync(){if(HOST&&!dead)pub("state",Object.assign({n:seq()},S));}
+function send(k,d){if(me)pub(k,Object.assign({cid:me.cid,mid:rid(8)},d));}
+/* ученик сам просит вопросы и поле, пока не получит: серверы ничего не хранят */
 let helloT=0;
-function hello(force){
-  if(MODE!=="view"||closed||!cli||!cli.connected)return;
-  if(force===true||!gotState||!SET||SET.v!==S.sv)try{cli.publish(base(curRoom)+"hello",JSON.stringify({cid:me?me.cid:"new"}),{qos:1});}catch(e){}
-}
+function hello(force){if(MODE==="view"&&!closed&&(force===true||!gotState||!SET||SET.v!==S.sv))pub("hello",{cid:me?me.cid:"new",mid:rid(8)});}
 if(MODE==="view")setInterval(hello,2500);
 function hostMsg(k,d){
   if(dead)return;
@@ -314,9 +310,11 @@ function hostMsg(k,d){
 }
 function playerMsg(k,d){
   if(k==="set"&&Array.isArray(d.main)){
+    if(!(d.n>lastSetN))return;lastSetN=d.n;
     const T=x=>String(x==null?"":x).slice(0,3000);SET={v:d.v,title:T(d.title).slice(0,60)};
     MAIN=d.main.slice(0,300).map(m=>Array.isArray(m)?[T(m[0]),T(m[1])]:["",""]);BLITZ=(Array.isArray(d.blitz)?d.blitz:[]).slice(0,300).map(T);render();return;
   }
+  if(k==="state"){if(!(d.n>lastN))return;lastN=d.n;}
   if(k==="state"&&d.closed){closed=true;gotState=false;S=fresh();me=null;try{localStorage.removeItem(MEKEY)}catch(e){}render();return;}
   if(k!=="state"||!Array.isArray(d.players))return;closed=false;
   const n=S.N;S=Object.assign(fresh(),d);gotState=true;pendingRoll=false;
@@ -713,16 +711,16 @@ function resetState(st){
 function createRoom(name,set){const id=rid(6).toLowerCase(),r=rooms();r.unshift({id,name,set,created:Date.now()});saveRooms(r);return id;}
 function goRoom(id){location.hash="k-"+id;}
 function goLobby(){location.href=location.href.split("#")[0]+"#";if(MODE!=="lobby")setTimeout(()=>location.reload(),0);}
-/* стереть комнату на сервере связи и сообщить ученикам, что она закрыта */
-function wipeRoom(code,c){
+/* сообщить ученикам, что комната закрыта, и стереть следы первой версии, хранившей состояние на сервере */
+function wipeRoom(code,cs){
   return new Promise(ok=>{
-    const own=!c,b=base(code);let done=false;
-    const fin=v=>{if(done)return;done=true;clearTimeout(t);if(own&&c)try{c.end(true)}catch(e){}ok(v);};
-    const t=setTimeout(()=>fin(false),8000);
-    if(!window.mqtt)return fin(false);
-    if(own)c=mqtt.connect(TESTB||BROKERS[+code.slice(-1)||0]||BROKERS[0],{clientId:"hz"+rid(10).toLowerCase(),connectTimeout:7000,reconnectPeriod:0,clean:true});
-    const go=()=>{c.publish(b+"state","",{qos:1,retain:true});c.publish(b+"set","",{qos:1,retain:true});c.publish(b+"state",JSON.stringify({closed:true}),{qos:1},e=>fin(!e));};
-    if(c.connected)go();else{c.once("connect",go);c.on("error",()=>{});}
+    if(!window.mqtt)return ok(false);
+    const own=!cs,b=base(code),n=seq();let done=false,sent=0,left=0;
+    const fin=()=>{if(done)return;done=true;clearTimeout(t);if(own)cs.forEach(c=>{try{c.end(true)}catch(e){}});ok(sent>0);};
+    const t=setTimeout(fin,own?9000:4000);
+    const go=c=>{c.publish(b+"state","",{qos:1,retain:true});c.publish(b+"set","",{qos:1,retain:true});c.publish(b+"state",JSON.stringify({n,closed:true}),{qos:1},e=>{if(!e)sent++;if(--left<=0)fin();});};
+    if(own){cs=BROKERS.map(u=>mqtt.connect(u,{clientId:"hz"+rid(10).toLowerCase(),connectTimeout:8000,reconnectPeriod:0,clean:true}));left=cs.length;cs.forEach(c=>{c.on("error",()=>{});c.once("connect",()=>go(c));});}
+    else{cs=cs.filter(c=>c.connected);left=cs.length;if(!left)return fin();cs.forEach(go);}
   });
 }
 async function wipePending(){for(const code of ls.get(WIPEKEY)||[])if(await wipeRoom(code))ls.set(WIPEKEY,(ls.get(WIPEKEY)||[]).filter(x=>x!==code));}
@@ -731,7 +729,7 @@ async function deleteRoom(id){
   if(mineNow)dead=true;
   saveRooms(rooms().filter(r=>r.id!==id));try{localStorage.removeItem(stKey(id))}catch(e){}
   if(code){ls.set(WIPEKEY,[...(ls.get(WIPEKEY)||[]),code]);
-    const p=wipeRoom(code,mineNow&&cli&&cli.connected?cli:null).then(v=>{if(v)ls.set(WIPEKEY,(ls.get(WIPEKEY)||[]).filter(x=>x!==code));});
+    const p=wipeRoom(code,mineNow&&live()?conns:null).then(v=>{if(v)ls.set(WIPEKEY,(ls.get(WIPEKEY)||[]).filter(x=>x!==code));});
     if(mineNow)await p;}
   if(mineNow)goLobby();else renderLobby();
 }
