@@ -139,22 +139,50 @@ input[type=text]{min-height:44px;font:16px Onest,sans-serif;padding:8px 12px;bor
 .stand li .sp{margin-left:auto;color:var(--mut);font-size:14px}
 @media(max-width:600px){.who h2{font-size:24px}.die{width:72px;height:72px;padding:9px}.die i{width:12px;height:12px}.seg{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.tok.cur,.die.roll,.bsvg .tk.cur .ring{animation:none}.bsvg .tk{transition:none}}
+.lobby .gameo,.lobbyo{display:none!important}.lobby .lobbyo{display:block!important}
+#lobby{padding:12px max(3vw,16px) 40px;max-width:1240px}
+#lobby section{margin-bottom:34px}
+.lh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.lh h2{margin:0;font:900 32px/1 var(--disp);text-transform:uppercase}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+.room{display:flex;flex-direction:column}.room h3{margin:0;font:900 26px/1.05 var(--disp);color:var(--teal);text-transform:uppercase;overflow-wrap:anywhere}
+.room p{margin:6px 0 0}.room .rs{font-weight:500}.room .dot{display:inline-block;margin-right:4px}.room .row{margin-top:auto;padding-top:16px}.room .btn{flex:1 1 auto;padding:10px 12px}
+.empty{grid-column:1/-1}.empty p:last-child{margin:8px 0 0}
+.sets{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.sets li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--surf);border-radius:16px;padding:12px 16px}
+.sets b,.sets .hint{display:block}.sb{display:flex;flex-wrap:wrap;gap:6px}
+.pick{display:grid;gap:8px}.pick label{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer}
+.pick label.on{border-color:var(--teal);background:var(--teal-soft)}.pick input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.pick b,.pick small{display:block}.pick small{color:var(--mut);font-size:14px}
+.drop{display:block;width:100%;margin-top:10px;text-align:left;border:2px dashed var(--teal);border-radius:14px;background:none;padding:12px 14px}
+.drop b{display:block;color:var(--teal)}.drop span{font-size:14px;color:var(--mut)}.drop:focus-visible,.link:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.modal .ev{margin:12px 0 0}.link.del{color:#C7330B;display:block}
+.modal .card.wide{width:min(820px,100%)}
+.f{display:block;margin:10px 0 0}.f span{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}.f input[type=text],.f textarea{width:100%}
+textarea{font:15px/1.45 var(--mono);padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surf);color:var(--ink);resize:vertical;display:block}
+.ed{display:grid;gap:6px;margin-bottom:10px}.ed details{background:var(--box);border-radius:14px;padding:8px 12px}
+.ed summary{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;font-weight:500;list-style:none}.ed summary::-webkit-details-marker{display:none}
+.ed .qn{min-width:32px;height:32px;font-size:18px;border-radius:9px;flex:none}.no{font-style:normal;color:#C7330B;font-size:13px;white-space:nowrap}
+.stick{position:sticky;bottom:calc(-1*clamp(14px,1.6vw,22px));background:var(--surf);padding:12px 0;margin-bottom:calc(-1*clamp(14px,1.6vw,22px))}
+.at{overflow-x:auto;margin:10px 0 0}.at table{border-collapse:collapse;font-size:14.5px}.at td,.at th{text-align:left;padding:5px 14px 5px 0;border-bottom:1px solid #C9D5E6;vertical-align:top}
+.ans p+p{margin-top:8px}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1 class="ttl">Устный зачёт</h1><p class="sub">Ноябрь · 11 класс · ходилка</p></div>
-  <div class="tools">
+  <div><h1 class="ttl">Устный зачёт</h1><p class="sub" id="sub">Ходилка</p></div>
+  <div class="tools gameo">
     <div class="netbox" id="netbox"></div>
+    <button class="btn sm hosto" data-d="lobby">Все комнаты</button>
+    <button class="btn sm hosto" data-d="cfg">Настройки комнаты</button>
     <label class="tog hosto"><input type="checkbox" id="showAns"> Ответы сразу</label>
-    <button class="btn sm hosto" id="ansbtn">Ответы куратора</button>
-    <input type="file" id="ansfile" accept=".json,application/json" hidden>
     <button class="btn sm hosto" id="undo">Отменить шаг</button>
     <button class="btn sm hosto" id="finish">Итоги</button>
     <button class="btn sm hosto" id="newg">Новая игра</button>
   </div>
 </header>
-<main>
+<div id="lobby" class="lobbyo"></div>
+<main class="gameo">
   <section class="card">
     <div class="board" id="board"></div>
     <div class="legend">
@@ -166,12 +194,15 @@ input[type=text]{min-height:44px;font:16px Onest,sans-serif;padding:8px 12px;bor
   </section>
   <aside class="panel" id="panel"></aside>
 </main>
-<div id="modal"></div>
+<div id="modal" class="gameo"></div>
+<div id="dlg"></div>
+<input type="file" id="qfile" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json" multiple hidden aria-hidden="true" tabindex="-1">
+<script src="parser.js?v=4"></script>
+<script src="sets.js?v=4"></script>
 
 <script>
 {
-const MAIN=[["Списки","Как устроены индексы списка? Что дают `lst[0]`, `lst[-1]` и `lst[len(lst) - 1]` и почему обращение к `lst[len(lst)]` – ошибка? Чем список отличается от строки?"],["Списки","Какие методы добавляют и удаляют элементы списка? Чем отличаются `pop`, `del` и `remove`?"],["Списки","Чем `lst.sort()` отличается от `sorted(lst)`? Что окажется в `lst` после `lst = lst.sort()`? Почему `b = lst` не создаёт копию списка и как её сделать?"],["Списки","Как перебрать пары соседних элементов списка и почему цикл идёт по `range(len(lst) - 1)`? Как собрать новый список из подходящих элементов?"],["Функции","Как объявить и вызвать функцию? Чем `return` отличается от `print` внутри функции?"],["Функции","Что такое значения параметров по умолчанию и аргументы по имени? Как вернуть из функции несколько значений?"],["Функции","Какие переменные называют локальными? Изменится ли внешняя переменная, если внутри функции изменить параметр‑число? А если параметр – список?"],["Функции","Что такое рекурсия? Из каких двух частей состоит рекурсивная функция и что будет без базового случая?"],["14 номер","Как перевести число из системы с основанием b в десятичную и из десятичной в систему с основанием b?"],["14 номер","Как сложить и вычесть числа столбиком в системе с основанием b? Как умножить число на основание системы?"],["14 номер","Как выглядят в системе с основанием b записи bⁿ, k · bⁿ, bⁿ − 1 и bⁿ − bᵐ? Что делать, если в выражении степени другого основания?"],["14 номер кодом","Какие встроенные функции переводят число в двоичную, восьмеричную и 16‑ричную систему? Зачем пишут `[2:]` и как искать цифру A в 16‑ричной записи?"],["14 номер кодом","Как устроена своя функция перевода `convert`? Почему в ней нельзя делить через `/` и как записать степень?"],["14 номер кодом","Как найти перебором наименьшее и наибольшее x? Как посчитать цифры с числовым значением больше 9?"],["14 номер, обратный перевод","Как подставить неизвестную цифру x в запись числа и по каким значениям её перебирать? Как найти частное для наименьшего и для наибольшего x?"],["14 номер, обратный перевод","Что делать, если операнды записаны в разных системах счисления? А если кратность проверяют одному числу, а частное просят от деления на другое?"],["14 номер, обратный перевод","Как найти неизвестное основание p? Как решить задачу с основанием больше 36?"],["LibreOffice","Чем отличаются относительные, абсолютные и смешанные ссылки? Как изменится формула `=$A2*B$1`, если её протянуть вниз, и как – если вправо?"],["LibreOffice","Что считают функции СУММ, СРЗНАЧ, МАКС, МИН, НАИБОЛЬШИЙ и СЧЁТ? Чем запись `A1:A10` отличается от `A1;A10`?"],["LibreOffice","Как работают СЧЁТЕСЛИ, СЧЁТЕСЛИМН и СУММЕСЛИ? Как сравнить числа со значением из ячейки?"],["LibreOffice","Как проверить сложное условие для строки таблицы, как в 9 номере? Зачем нужны вспомогательные столбцы и почему запись `=10\u003c=A1\u003c=20` не работает?"],["15 номер","Какие законы алгебры логики используют, чтобы упростить выражение? Как понять, что выражение требует от A?"],["15 номер","Как найти наименьшую и наибольшую длину отрезка A? Что делать, если выражение должно быть ложно при любом x?"],["15 номер","Что такое НОК и НОД и как их найти? Как найти A, если ДЕЛ(x, A) стоит в следствии и если в посылке?"],["15 номер кодом","Как записать ¬, ∧, ∨, → и ≡ на Python и зачем брать каждое высказывание в скобки? Как найти перебором наименьшее и наибольшее A?"],["15 номер кодом","Что такое поразрядная конъюнкция и как записать x & m ≠ 0 и x & m = 0? С какого числа перебирают A в задачах с ДЕЛ и почему?"],["15 номер кодом","Какие точки проверяют в задачах на отрезки и как перебирают концы A? Как найти количество или сумму элементов множества A?"],["15 номер кодом","Как записать в функции ¬(x & A = 0) и где нужны скобки? Как выбрать границу перебора x и A, если в условии есть числа больше 1000?"],["15 номер кодом","Как записать выражение, где вместе ДЕЛ, отрезок и множество A? Почему при поиске наибольшего A, когда x & A стоит в посылке, нельзя остановиться на первом подходящем A?"]];
-const BLITZ=["Что выведет `print([10, 20, 30][-1])`?","Какая ошибка будет при обращении к `lst[len(lst)]`?","`lst = [4, 7, 9]`. Что вернёт `lst.pop()`?","Какая ошибка будет у `lst.remove(5)`, если пятёрки в списке нет?","Что окажется в `lst` после `lst = lst.sort()`?","Как одной записью сделать копию списка `lst`?","Чем `pop(i)` отличается от `del lst[i]`?","Что вернёт функция, в которой нет `return`?","Какая ошибка будет, если у рекурсивной функции нет базового случая?","Какая ошибка, если вызвать функцию выше её объявления?","Переведи 2103₄ в десятичную систему.","Как выглядит bⁿ − 1 в системе с основанием b?","Как записать 5³ в пятеричной системе?","Сколько единиц в двоичной записи 2¹⁰ − 1?","Что вернёт `bin(5)`?","Зачем после `bin`, `oct`, `hex` пишут `[2:]`?","Как посчитать цифры A в результате `hex(n)`?","Каким знаком в Python записывают степень?","Что ставим после первого подходящего x, если ищем наименьшее?","Для каких оснований работает `int(s, b)`?","Как подставить цифру x в запись 7?5 пятнадцатеричного числа?","Почему в `convert` нельзя делить через `/`?","Запиши 3125⁸ как степень числа 25.","Формулу `=$A2*B$1` протянули вниз. Что получится?","Формулу `=$A2*B$1` протянули вправо. Что получится?","Чем `A1:A10` отличается от `A1;A10`?","Как в СЧЁТЕСЛИ написать критерий «больше, чем число в D1»?","Как правильно записать в Calc условие 10 ≤ A1 ≤ 20?","Как в Calc проверить, что A1 чётное?","Какими клавишами меняют вид ссылки в LibreOffice?","Замени импликацию A → B через ¬ и ∨.","Раскрой ¬(A ∧ B) по закону де Моргана.","Как записать A → B на Python?","Как записать A ≡ B на Python?","Чему равно 28 & 45?","Найди НОК(18, 12).","Найди НОД(18, 12).","Чему равна длина отрезка [a; b]?","С какого числа перебирают A в задачах с ДЕЛ и почему?","Сколько двоичных цифр у числа 9545?","Какое A всегда подходит, если x & A стоит в посылке?","Как записать x & m ≠ 0 на Python?"];
+let MAIN=[],BLITZ=[],SET=null;
 const COLORS=["#00919E","#FF4A1A","#6C4CF0","#E2438A","#2E9E4E","#2B6CDB","#D99A00","#1F222F","#9A5B2E","#0FB2CC"];
 const SIZES={23:["Короткое","24 клетки · ≈6 верных ответов"],31:["Обычное","32 клетки · ≈8 верных ответов"],39:["Длинное","40 клеток · ≈10 верных ответов"]};
 const COLS=8;
@@ -179,16 +210,26 @@ const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mq
 const LIBS=["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js","https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"];
 const qs=new URLSearchParams(location.search);
 const ROOMQ=(qs.get("r")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
-const HOST=!ROOMQ, TESTB=qs.get("broker");
-const KEY="hodilka-online-v1", ANSKEY="hodilka-answers-v1", MEKEY="hodilka-me-"+ROOMQ;
+const TESTB=qs.get("broker");
+const KEY="hodilka-online-v1", ANSKEY="hodilka-answers-v1", MEKEY="hodilka-me-"+ROOMQ, ROOMSKEY="hodilka-rooms-v1", SETSKEY="hodilka-sets-v1", WIPEKEY="hodilka-wipe-v1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=s=>esc(s).replace(/`([^`]+)`/g,(m,c)=>`<code${c.length<=26?' class="nw"':""}>${c}</code>`);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
 const rid=n=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s;};
-const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-if(!HOST)document.body.classList.add("viewer");
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+/* перенос комнаты и ответов из первой версии сайта */
+if(!ROOMQ&&!ls.get(ROOMSKEY)){
+  const o=ls.get(KEY),a=ls.get(ANSKEY),nv=(window.BUILTIN||[]).find(b=>b.id==="nov26"),list=[];
+  if(o&&o.players&&(o.players.length||o.phase!=="setup")){list.push({id:"nov",name:"Зачёт ноябрь",set:"nov26",created:Date.now()});ls.set("hodilka-room-nov",o);}
+  if(a&&nv&&a.main&&a.main.length===nv.main.length)ls.set(SETSKEY,{nov26:{title:nv.title,main:nv.main.map((m,i)=>({t:m[0],q:m[1],a:a.main[i][0]||"",c:a.main[i][1]||""})),blitz:nv.blitz.map((b,i)=>({q:b[0],a:(a.blitz||[])[i]||""}))}});
+  ls.set(ROOMSKEY,list);
+}
+const ROOM_ID=ROOMQ?"":(location.hash.match(/^#k-([a-z0-9]+)$/)||[])[1]||"";
+let RM=ROOM_ID?(ls.get(ROOMSKEY)||[]).find(r=>r.id===ROOM_ID):null,dead=false;
+const MODE=ROOMQ?"view":RM?"host":"lobby",HOST=MODE==="host";
+if(MODE!=="host")document.body.classList.add(MODE==="view"?"viewer":"lobby");
 
 function layout(N){
   const t={},portal={};
@@ -198,15 +239,24 @@ function layout(N){
 }
 const fresh=()=>({N:31,players:[],turn:0,phase:"setup",q:null,usedMain:[],usedBlitz:[],ev:null,log:[],places:0,die:1,rolling:false,win:null,reveal:false,showGrid:false,results:false,room:"",kicked:[],done:{}});
 let S=fresh(),L=layout(S.N),undo=[],busy=false;
-let ANS=ls.get(ANSKEY);
-let me=HOST?null:ls.get(MEKEY), gotState=false, pendingRoll=false, seenWin=null, seenRes=false, startedAt=Date.now();
-if(HOST){const s=ls.get(KEY);if(s&&s.players){S=Object.assign(fresh(),s);L=layout(S.N);if(S.phase==="moving")S.phase="pick";S.rolling=false;}
+let ANS=null,closed=false;
+let me=MODE!=="view"?null:ls.get(MEKEY), gotState=false, pendingRoll=false, seenWin=null, seenRes=false, startedAt=Date.now();
+if(HOST){const s=ls.get("hodilka-room-"+ROOM_ID);if(s&&s.players){S=Object.assign(fresh(),s);L=layout(S.N);if(S.phase==="moving")S.phase="pick";S.rolling=false;}
   try{$("showAns").checked=localStorage.getItem(ANSKEY+"-show")==="1";}catch(e){}}
+
+/* вопросы комнаты: ученикам уходят только сами вопросы, ответы остаются у куратора */
+function useSet(s){
+  SET=s;MAIN=s.main.map(m=>[m.t,m.q]);BLITZ=s.blitz.map(b=>b.q);ANS={main:s.main.map(m=>[m.a||"",m.c||""]),blitz:s.blitz.map(b=>b.a||"")};
+  const n=MAIN.length;S.usedMain=S.usedMain.filter(i=>i<n);S.usedBlitz=S.usedBlitz.filter(i=>i<BLITZ.length);for(const k in S.done)if(+k>=n)delete S.done[k];
+  if(S.q&&S.phase!=="roll"&&S.q.i>=(S.q.k==="main"||S.q.m?n:BLITZ.length)){S.q=null;S.phase="pick";}
+  pubSet();
+}
+function pubSet(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"set",JSON.stringify({title:SET.title,main:MAIN,blitz:BLITZ}),{qos:1,retain:true});}catch(e){}}
 
 /* ---------- сеть ---------- */
 let cli=null,curRoom="",net="off",lastSeen={};
 const base=code=>"ezh-hodilka-v1/"+code+"/";
-function setNet(s){net=s;renderTop();if(!HOST||S.phase==="setup")renderModal();}
+function setNet(s){net=s;if(MODE==="lobby")return;renderTop();if(!HOST||S.phase==="setup")renderModal();}
 function loadLib(i){
   if(window.mqtt)return startNet();
   if(i>=LIBS.length){setNet("off");return;}
@@ -214,6 +264,7 @@ function loadLib(i){
 }
 function startNet(){
   if(!window.mqtt){setNet("off");return;}
+  if(MODE==="lobby"){wipePending();return;}
   if(HOST){if(S.room)openConn(S.room);else tryBroker(0);}else openConn(ROOMQ);
 }
 function tryBroker(i){
@@ -228,17 +279,18 @@ function openConn(code){
   cli=c;setNet("wait");
   c.on("connect",()=>{
     if(c!==cli)return;setNet("on");const b=base(code);
-    if(HOST){c.subscribe([b+"join",b+"act",b+"ping"],{qos:1});sync();}
-    else{c.subscribe(b+"state",{qos:1});if(me)send("join",{name:me.name});}
+    if(HOST){c.subscribe([b+"join",b+"act",b+"ping"],{qos:1});pubSet();sync();}
+    else{c.subscribe([b+"set",b+"state"],{qos:1});if(me)send("join",{name:me.name});}
   });
   c.on("reconnect",()=>{if(c===cli)setNet("wait");});c.on("offline",()=>{if(c===cli)setNet("wait");});c.on("error",()=>{});
   c.on("message",(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=="object")return;
     const k=t.slice(base(code).length);HOST?hostMsg(k,d):playerMsg(k,d);});
   return c;
 }
-function sync(){if(!HOST||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"state",JSON.stringify(S),{qos:1,retain:true});}catch(e){}}
+function sync(){if(!HOST||dead||!cli||!cli.connected||!curRoom)return;try{cli.publish(base(curRoom)+"state",JSON.stringify(S),{qos:1,retain:true});}catch(e){}}
 function send(k,d){if(!cli||!cli.connected||!me)return;try{cli.publish(base(curRoom)+k,JSON.stringify(Object.assign({cid:me.cid},d)),{qos:1});}catch(e){}}
 function hostMsg(k,d){
+  if(dead)return;
   if(typeof d.cid!=="string")return;const cid=d.cid.slice(0,40);lastSeen[cid]=Date.now();
   const p=S.players.find(x=>x.cid===cid);
   if(k==="join"){
@@ -251,14 +303,19 @@ function hostMsg(k,d){
   else if(k==="ping"&&p&&!p.on){p.on=true;render();}
 }
 function playerMsg(k,d){
-  if(k!=="state"||!Array.isArray(d.players))return;
+  if(k==="set"&&Array.isArray(d.main)){
+    const T=x=>String(x==null?"":x).slice(0,3000);SET={title:T(d.title).slice(0,60)};
+    MAIN=d.main.slice(0,300).map(m=>Array.isArray(m)?[T(m[0]),T(m[1])]:["",""]);BLITZ=(Array.isArray(d.blitz)?d.blitz:[]).slice(0,300).map(T);render();return;
+  }
+  if(k==="state"&&d.closed){closed=true;gotState=false;S=fresh();me=null;try{localStorage.removeItem(MEKEY)}catch(e){}render();return;}
+  if(k!=="state"||!Array.isArray(d.players))return;closed=false;
   const n=S.N;S=Object.assign(fresh(),d);gotState=true;pendingRoll=false;
   if(![23,31,39].includes(S.N))S.N=31;
   S.players=S.players.slice(0,10).map(x=>({id:+x.id||0,name:String(x.name||"").slice(0,24),color:/^#[0-9A-Fa-f]{6}$/.test(x.color)?x.color:"#6D6F77",pos:Math.max(0,Math.min(S.N,+x.pos||0)),ok:+x.ok||0,bad:+x.bad||0,place:+x.place||0,cid:String(x.cid||""),on:!!x.on}));
   S.die=Math.max(1,Math.min(6,+S.die||1));S.turn=+S.turn||0;S.log=Array.isArray(S.log)?S.log.map(String):[];
   S.kicked=Array.isArray(S.kicked)?S.kicked.map(String):[];
-  if(S.q)S.q={k:String(S.q.k),i:+S.q.i||0};
-  const dn={};if(S.done&&typeof S.done==="object")for(const k in S.done)if(MAIN[+k]&&(S.done[k]==="ok"||S.done[k]==="bad"))dn[+k]=S.done[k];S.done=dn;
+  if(S.q)S.q={k:String(S.q.k),i:+S.q.i||0,m:S.q.m?1:0};
+  const dn={};if(S.done&&typeof S.done==="object")for(const k in S.done)if(+k>=0&&+k<300&&(S.done[k]==="ok"||S.done[k]==="bad"))dn[+k]=S.done[k];S.done=dn;
   if(S.N!==n||!$("bsvg")){L=layout(S.N);buildBoard();}
   if(!S.results)seenRes=false;
   render();
@@ -267,11 +324,11 @@ setInterval(()=>{
   if(HOST){const now=Date.now();let ch=false;
     for(const p of S.players)if(p.cid){const on=now-(lastSeen[p.cid]||0)<40000;if(p.on!==on){p.on=on;ch=true;}}
     if(ch&&!busy)render();
-  }else if(me){if(!mine()&&!S.kicked.includes(me.cid))send("join",{name:me.name});else send("ping",{});}
+  }else if(me&&!closed){if(!mine()&&!S.kicked.includes(me.cid))send("join",{name:me.name});else send("ping",{});}
 },12000);
 
 /* ---------- состояние ---------- */
-function save(){if(HOST)ls.set(KEY,S);}
+function save(){if(HOST&&!dead)ls.set("hodilka-room-"+ROOM_ID,S);}
 function snap(){undo.push(JSON.stringify(S));if(undo.length>60)undo.shift();}
 function cur(){return S.players[S.turn];}
 function mine(){return me?S.players.find(p=>p.cid===me.cid):null;}
@@ -280,7 +337,7 @@ function ev(text,tone){S.ev={text,tone:tone||"info"};}
 function link(){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("r",S.room);if(TESTB)u.searchParams.set("broker",TESTB);return u.toString();}
 
 /* ---------- отрисовка: тропинка ---------- */
-const DECO=["lst[-1]","0b1010","x & A","def f(x, A):","range(len(lst) - 1)","¬A ∨ B","int(s, 36)","=$A2*B$1","2ⁿ − 1","return ans","IndexError","bin(n)[2:]","НОК(m, n)","while n > 0:","n % b","A → B","lst.sort()","x & m != 0","alph[:b]","=СЧЁТЕСЛИ()","f'7{x}5'","break","lst[:]","def fact(n):"];
+const DECO=["lst[-1]","0b1010","x & A","def f(x, A):","range(len(lst) - 1)","¬A ∨ B","int(s, 36)","=$A2*B$1","2ⁿ − 1","return ans","IndexError","bin(n)[2:]","НОК(m, n)","while n > 0:","n % b","A → B","lst.sort()","x & m != 0","alph[:b]","=СЧЁТЕСЛИ()","f'7{x}5'","=ВПР()","line.strip()","a[i:i + 4]","abs(x) % 10","break","lst[:]","def fact(n):"];
 const STARP="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z";
 let G=null;
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -356,7 +413,8 @@ function renderTokens(hopId){
   for(const id in tokEls)if(!alive.has(id)){tokEls[id].remove();delete tokEls[id];}
 }
 function renderTop(){
-  const box=$("netbox");if(!box)return;
+  const box=$("netbox");if(!box||MODE==="lobby")return;
+  $("sub").textContent=(SET&&SET.title?SET.title+" · ":"")+"ходилка";
   const dot=`<span class="dot ${net==="on"?"on":net==="wait"?"wait":""}"></span>`;
   if(HOST){
     const online=S.players.filter(p=>p.on).length;
@@ -376,15 +434,22 @@ function dieHTML(v,rolling){
   const on={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v]||[4];
   return `<div class="die${rolling?" roll":""}" id="die">${[...Array(9)].map((_,i)=>`<i class="${on.includes(i)?"on":""}"></i>`).join("")}</div>`;
 }
+/* ответ: абзацы, строки «| a | b |» собираются в таблицу */
+function fmtA(x,lead){
+  let h="",rows=[];const put=()=>{if(!rows.length)return;h+=`<div class="at"><table>${rows.map((r,i)=>`<tr>${r.map(c=>i?`<td>${fmt(c)}</td>`:`<th>${fmt(c)}</th>`).join("")}</tr>`).join("")}</table></div>`;rows=[];};
+  for(const l of String(x).split("\n")){if(/^\|.*\|$/.test(l.trim())){rows.push(l.trim().slice(1,-1).split("|").map(c=>c.trim()));continue;}put();if(l.trim()){h+=`<p>${lead||""}${fmt(l)}</p>`;lead="";}}
+  put();return h;
+}
 function ansBlock(kind,i){
   if(!HOST)return"";
-  if(!ANS)return`<p class="hint">Разбор появится, когда загрузишь файл ответов (кнопка «Ответы куратора» вверху).</p>`;
-  if(!($("showAns").checked||S.reveal))return`<button class="link" data-act="reveal">Показать ответ</button>`;
   const a=kind==="main"?ANS.main[i]:[ANS.blitz[i],""];
-  return `<div class="ans"><p><b>Ответ.</b> ${fmt(a[0])}</p>${a[1]?`<p class="crit"><b>Зачтено, если:</b> ${fmt(a[1])}</p>`:""}</div>`;
+  if(!a||!a[0])return`<p class="hint">К этому вопросу нет ответа. Загрузи файл с ответами в <button class="link" style="padding:0;min-height:0;font-size:13px" data-d="cfg">настройках комнаты</button>.</p>`;
+  if(!($("showAns").checked||S.reveal))return`<button class="link" data-act="reveal">Показать ответ</button>`;
+  return `<div class="ans">${fmtA(a[0],"<b>Ответ.</b> ")}${a[1]?`<p class="crit"><b>Зачтено, если:</b> ${fmt(a[1])}</p>`:""}</div>`;
 }
 function renderPanel(){
   const P=$("panel"),p=cur(),my=mine(),isMe=!!(my&&p&&my.id===p.id);let h="";
+  if(closed){P.innerHTML='<div class="card"><p class="big">Комната закрыта</p></div>';return;}
   if(!HOST&&!gotState){P.innerHTML=`<div class="card"><p class="big">Подключаемся к игре…</p><p class="hint">Комната ${esc(ROOMQ)}</p></div>`;return;}
   if(!HOST&&me&&S.kicked.includes(me.cid)){P.innerHTML=`<div class="card"><p class="big">Куратор убрал тебя из игры</p><div class="row"><button class="btn pri" data-act="again">Войти снова</button></div></div>`;return;}
   if(!p){P.innerHTML=HOST?'<div class="card"><p class="big">Ждём учеников</p><p class="hint">Отправь ученикам ссылку — они введут имя и сразу появятся здесь. Ученика без устройства добавь вручную под полем.</p></div>':'<div class="card"><p class="big">Ждём учеников</p></div>';return;}
@@ -399,7 +464,7 @@ function renderPanel(){
       if(S.showGrid)h+=`<div class="nums">${MAIN.map((_,i)=>`<button class="num${S.usedMain.includes(i)?" used":""}" data-q="${i}">${i+1}</button>`).join("")}</div>`;
     }else h+=`<p class="big">${isMe?"Готовься: куратор выбирает тебе вопрос":"Куратор выбирает вопрос"}</p>`;
   }else if(ph==="q"&&S.q){
-    const q=MAIN[S.q.i]||["",""];
+    const q=MAIN[S.q.i]||["","Загружаю вопрос…"];
     h+=`<div class="qh"><span class="qn">${S.q.i+1}</span><span class="tag">${esc(q[0])}</span></div><p class="qt">${fmt(q[1])}</p>`;
     if(HOST)h+=ansBlock("main",S.q.i)+`<div class="row"><button class="btn pri" data-act="ok">Зачтено</button><button class="btn oro" data-act="bad">Не зачтено</button></div><button class="link" data-act="swap">Заменить вопрос</button>`;
     else h+=`<p class="rule">${isMe?"Отвечай голосом. Зачтут — сможешь бросить кубик.":"Отвечает "+esc(p.name)+". Куратор оценивает ответ."}</p>`;
@@ -413,8 +478,8 @@ function renderPanel(){
   }else if(ph==="blitz"&&S.q){
     const bon=S.q.k==="bonus";
     h+=`<div class="qh"><span class="qn ${bon?"t":""}">${bon?"★":"!"}</span><span class="tag ${bon?"":"o"}">${bon?"Бонусная клетка":"Штрафная клетка"}</span></div>
-    <p class="qt">${fmt(BLITZ[S.q.i]||"")}</p><p class="rule">${bon?"Ответишь верно — бросаешь кубик ещё раз.":"Ошибёшься — откат на 3 клетки назад. Ответишь верно — стоишь на месте."}</p>`;
-    if(HOST)h+=ansBlock("blitz",S.q.i)+`<div class="row"><button class="btn pri" data-act="bok">Верно</button><button class="btn oro" data-act="bbad">Неверно</button></div>`;
+    <p class="qt">${fmt((S.q.m?(MAIN[S.q.i]||[])[1]:BLITZ[S.q.i])||"Загружаю вопрос…")}</p><p class="rule">${bon?"Ответишь верно — бросаешь кубик ещё раз.":"Ошибёшься — откат на 3 клетки назад. Ответишь верно — стоишь на месте."}</p>`;
+    if(HOST)h+=ansBlock(S.q.m?"main":"blitz",S.q.i)+`<div class="row"><button class="btn pri" data-act="bok">Верно</button><button class="btn oro" data-act="bbad">Неверно</button></div>`;
   }else if(ph==="over"){
     h+=`<p class="big">Все дошли до финиша</p>${HOST?'<div class="row"><button class="btn pri" data-act="results">Итоги</button></div>':""}`;
   }
@@ -438,23 +503,25 @@ function standings(){
 function namesHTML(){return `<div class="names">${S.players.map(p=>`<span class="chip"><span class="tok" style="background:${p.color};animation:none">${esc(ini(p.name))}</span>${p.cid?`<span class="dot ${p.on?"on":""}"></span>`:""}<b>${esc(p.name)}</b>${HOST?`<button class="x" data-del="${p.id}" aria-label="Убрать">×</button>`:""}</span>`).join("")||'<span class="hint">Пока никого</span>'}</div>`;}
 function renderModal(){
   const M=$("modal"),focus=document.activeElement&&document.activeElement.id;let h="";
-  if(!HOST&&!me){
+  if(closed)h=`<div class="modal"><div class="card"><h2>Комната закрыта</h2><p>Куратор удалил эту комнату. Попроси у него новую ссылку.</p></div></div>`;
+  else if(!HOST&&!me){
     h=`<div class="modal"><div class="card"><h2>Вход в игру</h2><p class="hint" style="margin:0">Устный зачёт · ходилка · комната ${esc(ROOMQ)}</p>
     <h3>Как тебя зовут?</h3><form class="addp" id="joinf"><input type="text" id="joinn" placeholder="Имя и фамилия" maxlength="24" aria-label="Твоё имя"><button class="btn pri">Войти</button></form>
     <p class="hint">Куратор увидит тебя в списке игроков. Отвечаешь голосом в созвоне, а кубик бросаешь здесь, когда настанет твой ход.</p></div></div>`;
   }else if(!HOST&&S.phase==="setup"){
     const bad=net==="off"||(!gotState&&Date.now()-startedAt>12000);
-    h=`<div class="modal"><div class="card"><h2>${bad?"Нет связи":"Ждём начала"}</h2><p>${bad?"Не получилось подключиться к комнате. Проверь ссылку и интернет, потом обнови страницу.":gotState?"Ты в комнате. Игра начнётся, когда куратор нажмёт «Начать».":"Подключаемся к комнате "+esc(ROOMQ)+"…"}</p>${gotState?"<h3>Игроки</h3>"+namesHTML():""}</div></div>`;
+    h=`<div class="modal"><div class="card"><h2>${bad?"Нет связи":"Ждём начала"}</h2><p>${bad?"Комната не отвечает. Возможно, куратор её удалил или ещё не открыл. Проверь ссылку и интернет, потом обнови страницу.":gotState?"Ты в комнате. Игра начнётся, когда куратор нажмёт «Начать».":"Подключаемся к комнате "+esc(ROOMQ)+"…"}</p>${gotState?"<h3>Игроки</h3>"+namesHTML():""}</div></div>`;
   }else if(HOST&&S.phase==="setup"){
     const room=S.room&&net!=="off"?`<div class="roombox"><span class="hint">Код комнаты</span><div class="code">${esc(S.room)}</div><div class="linkrow"><input type="text" readonly value="${esc(link())}" id="roomlink" aria-label="Ссылка для учеников"><button class="btn pri sm" data-act="copy">Скопировать</button></div><p class="hint" style="margin:6px 0 0">${net==="on"?"Отправь ссылку в чат созвона. Ученики вводят имя и появляются ниже.":"Подключаюсь к серверу…"}</p></div>`
       :`<div class="roombox"><p style="margin:0">${net==="off"?"Онлайн-режим не запустился (нет связи с сервером). Можно играть через демонстрацию экрана — всё остальное работает.":"Создаю комнату…"}</p></div>`;
-    h=`<div class="modal"><div class="card"><h2>Ходилка</h2><p class="hint" style="margin:0">Устный зачёт · ноябрь · 11 класс</p>
+    h=`<div class="modal"><div class="card"><h2>${esc(RM.name)}</h2>
     <h3>Комната</h3>${room}
+    <h3>Вопросы</h3><div class="sets"><li><div><b>${esc(SET.title)}</b><span class="hint">${setInfo(SET)}</span></div><span class="sb"><button class="btn sm" data-d="cfg">Изменить</button></span></li></div>
     <h3>Ученики</h3>${namesHTML()}<form class="addp" id="setf" style="margin-top:8px"><input type="text" id="setn" placeholder="Ученик без устройства" maxlength="24" aria-label="Имя ученика"><button class="btn">Добавить</button></form>
     <h3>Поле</h3><div class="seg">${Object.keys(SIZES).map(n=>`<button data-size="${n}" class="${+n===S.N?"on":""}"><b>${SIZES[n][0]}</b>${SIZES[n][1]}</button>`).join("")}</div>
     <h3>Правила</h3><ol class="rules"><li>Ученик отвечает на вопрос зачёта. Зачтено — бросает кубик и ходит.</li><li>Бирюзовая клетка ★ — короткий вопрос, верный ответ даёт ещё бросок.</li><li>Оранжевая клетка −3 — штрафной вопрос, ошибка отбрасывает на 3 клетки.</li><li>Портал переносит вперёд. Финиш — любой бросок, который до него достаёт.</li></ol>
     <p class="hint">Опоздавшие заходят по той же ссылке в любой момент и стартуют с нуля.</p>
-    <div class="row"><button class="btn pri" data-act="start" ${S.players.length?"":"disabled"}>Начать игру</button></div></div></div>`;
+    <div class="row stick"><button class="btn pri" data-act="start" ${S.players.length?"":"disabled"}>Начать игру</button><button class="btn" data-d="lobby">Все комнаты</button></div></div></div>`;
   }else if(S.win!=null&&S.win!==seenWin){
     const p=S.players.find(x=>x.id===S.win),more=S.players.some(x=>!x.place);
     if(p)h=`<div class="modal"><div class="card win" style="text-align:center"><h2>Финиш!</h2><p class="big" style="color:${p.color}">${esc(p.name)}</p><p style="font-size:18px">${p.place} место · зачтено ответов: ${p.ok}</p>
@@ -490,6 +557,10 @@ function drawMain(i){
   S.q={k:"main",i};S.phase="q";S.reveal=false;S.showGrid=false;
 }
 function drawBlitz(kind){
+  if(!BLITZ.length){ /* коротких нет: берём основной */
+    let pool=MAIN.map((_,k)=>k).filter(k=>!S.usedMain.includes(k));if(!pool.length)pool=MAIN.map((_,k)=>k);
+    const i=pool[Math.floor(Math.random()*pool.length)];if(!S.usedMain.includes(i))S.usedMain.push(i);S.q={k:kind,i,m:1};S.phase="blitz";S.reveal=false;return;
+  }
   let pool=BLITZ.map((_,k)=>k).filter(k=>!S.usedBlitz.includes(k));
   if(!pool.length){S.usedBlitz=[];pool=BLITZ.map((_,k)=>k);}
   const i=pool[Math.floor(Math.random()*pool.length)];S.usedBlitz.push(i);
@@ -517,7 +588,7 @@ async function roll(){
   log(msg);ev(`${p.name}: выпало ${v}, теперь на клетке ${p.pos}.`,"info");nextTurn();render();
 }
 async function blitzGrade(ok){
-  if(busy)return;snap();const p=cur(),k=S.q.k;
+  if(busy)return;snap();const p=cur(),k=S.q.k;if(S.q.m)S.done[S.q.i]=ok?"ok":"bad";
   if(k==="bonus"){
     if(ok){log(p.name+": бонус взят — ещё бросок");ev("Верно! Бросай кубик ещё раз.","ok");S.phase="roll";render();}
     else{log(p.name+": бонус не взят");ev(`${p.name}: бонусный вопрос мимо, остаётся на клетке ${p.pos}.`,"info");nextTurn();render();}
@@ -536,8 +607,9 @@ document.addEventListener("click",e=>{
   if(a==="copy"){const v=link();try{navigator.clipboard.writeText(v).then(()=>{t.textContent="Скопировано";setTimeout(()=>renderTop(),1500);},()=>{});}catch(x){}const i=$("roomlink");if(i)i.select();return;}
   if(a==="seenwin"){seenWin=S.win;renderModal();return;}
   if(a==="seenres"){seenRes=true;renderModal();return;}
-  if(a==="copyleft"){const txt="Не обговорили на игре:\n"+leftIdx().map(i=>`${i+1}. ${MAIN[i][0]}: ${MAIN[i][1].replace(/`/g,"")}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>{t.textContent="Скопировано";},()=>{});}catch(x){}return;}
+  if(a==="copyleft"){const txt="Не обговорили на игре:\n"+leftIdx().map(i=>`${i+1}. ${MAIN[i][0]?MAIN[i][0]+": ":""}${MAIN[i][1].replace(/`/g,"")}`).join("\n");try{navigator.clipboard.writeText(txt).then(()=>{t.textContent="Скопировано";},()=>{});}catch(x){}return;}
   if(!HOST){
+    if(MODE!=="view")return;
     if(a==="roll"&&!pendingRoll){pendingRoll=true;send("act",{type:"roll"});renderPanel();setTimeout(()=>{if(pendingRoll){pendingRoll=false;renderPanel();}},5000);}
     if(a==="again"&&me){send("join",{name:me.name,again:true});}
     return;
@@ -566,12 +638,12 @@ document.addEventListener("click",e=>{
   else if(a==="newg2")newGame();
 });
 document.addEventListener("submit",e=>{
-  e.preventDefault();const inp=e.target.querySelector("input");if(!inp)return;const v=inp.value.replace(/\s+/g," ").trim().slice(0,24);if(!v)return;
+  e.preventDefault();if(MODE==="lobby")return;const inp=e.target.querySelector("input");if(!inp)return;const v=inp.value.replace(/\s+/g," ").trim().slice(0,24);if(!v)return;
   if(e.target.id==="joinf"){me={cid:"c"+rid(12).toLowerCase(),name:v};ls.set(MEKEY,me);startedAt=Date.now();send("join",{name:v});render();return;}
   if(!HOST)return;snap();addPlayer(v,"");inp.value="";render();const again=$(e.target.id==="setf"?"setn":"addn");if(again)again.focus();
 });
 document.addEventListener("keydown",e=>{
-  if(e.code!=="Space"||S.phase!=="roll"||/INPUT|BUTTON/.test(document.activeElement.tagName))return;
+  if(D||e.code!=="Space"||S.phase!=="roll"||/INPUT|BUTTON/.test(document.activeElement.tagName))return;
   const b=document.querySelector('[data-act="roll"]:not([disabled])');if(b){e.preventDefault();b.click();}
 });
 if(HOST){
@@ -579,22 +651,212 @@ if(HOST){
   $("finish").onclick=()=>{if(!busy&&S.phase!=="setup"){S.results=true;render();}};
   $("undo").onclick=()=>{if(busy||!undo.length)return;const n=S.N,room=S.room;S=JSON.parse(undo.pop());S.room=room;L=layout(S.N);if(n!==S.N)buildBoard();render();};
   $("showAns").onchange=e=>{try{localStorage.setItem(ANSKEY+"-show",e.target.checked?"1":"0");}catch(x){}renderPanel();};
-  $("ansbtn").onclick=()=>$("ansfile").click();
-  $("ansfile").onchange=async e=>{
-    const f=e.target.files[0];if(!f)return;
-    try{const d=JSON.parse(await f.text());if(!Array.isArray(d.main)||d.main.length!==MAIN.length||!Array.isArray(d.blitz)||d.blitz.length!==BLITZ.length)throw 0;
-      ANS=d;ls.set(ANSKEY,d);$("ansbtn").textContent="Ответы загружены ✓";renderPanel();}
-    catch(x){$("ansbtn").textContent="Не тот файл ответов";}
-    e.target.value="";
-  };
-  if(ANS)$("ansbtn").textContent="Ответы загружены ✓";
 }
-setInterval(()=>{if(!HOST&&S.rolling){const d=$("die");if(d)d.outerHTML=dieHTML(1+Math.floor(Math.random()*6),true);}},90);
+/* ---------- наборы вопросов ---------- */
+const setObj=s=>QParse.fromJSON(s,s.title);
+const builtin=id=>{const b=(window.BUILTIN||[]).find(x=>x.id===id);return b?{id,...setObj(b)}:null;};
+let LIB=ls.get(SETSKEY)||{};
+const getSet=id=>LIB[id]?{id,...LIB[id]}:builtin(id);
+const allSets=()=>{const ids=[...(window.BUILTIN||[]).map(b=>b.id)];for(const k in LIB)if(!ids.includes(k))ids.push(k);return ids.map(getSet);};
+function putSet(id,s){LIB=ls.get(SETSKEY)||{};LIB[id]={title:s.title,main:s.main,blitz:s.blitz};return ls.set(SETSKEY,LIB);}
+const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+const setInfo=s=>{const a=s.main.filter(m=>m.a).length;return `${s.main.length} ${plural(s.main.length,"вопрос","вопроса","вопросов")}${s.blitz.length?` и ${s.blitz.length} ${plural(s.blitz.length,"короткий","коротких","коротких")}`:""} · ${a===0?"без ответов":a===s.main.length?"ответы есть":`ответы к ${a} из ${s.main.length}`}`;};
+let pdfLib=null;
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith(".pdf")||f.type==="application/pdf"){
+    if(!pdfLib){pdfLib=await import(new URL("vendor/pdf.js",location.href.split(/[?#]/)[0]).href);pdfLib.GlobalWorkerOptions.workerSrc=new URL("vendor/pdf.worker.js",location.href.split(/[?#]/)[0]).href;}
+    return QParse.parsePDF(new Uint8Array(await f.arrayBuffer()),pdfLib,f.name);
+  }
+  const txt=await f.text();
+  if(n.endsWith(".json")){const d=JSON.parse(txt);
+    const nv=builtin("nov26");
+    if(!d.title&&d.main&&d.main[0]&&d.main[0].length===2&&nv&&d.main.length===nv.main.length)return oldAnswers(d,nv);
+    return QParse.fromJSON(d,f.name.replace(/\.json$/i,""));}
+  return QParse.parseText(txt,f.name);
+}
+/* файл ответов первой версии сайта: только ноябрь */
+const oldAnswers=(d,nv)=>({title:nv.title,main:nv.main.map((m,i)=>({...m,a:d.main[i][0]||"",c:d.main[i][1]||""})),blitz:nv.blitz.map((b,i)=>({...b,a:(d.blitz||[])[i]||""}))});
+/* загрузка: файлы одного зачёта склеиваются, знакомый набор дополняется, новый добавляется */
+async function importFiles(files){
+  const got=[],bad=[];
+  for(const f of files){try{const s=await readFile(f);if(!s.main.length)throw 0;got.push(s);}catch(e){bad.push(f.name);}}
+  const res=[];
+  for(const s of got){const k=res.findIndex(r=>QParse.similar(r,s)>=.6);if(k>=0)res[k]=QParse.merge(res[k],s);else res.push(s);}
+  const ids=[];let full=false;
+  for(const s of res){
+    const same=allSets().find(x=>QParse.similar(x,s)>=.8);
+    const id=same?same.id:"s"+rid(7).toLowerCase();
+    if(!putSet(id,same?QParse.merge(same,s):s))full=true;ids.push({id,upd:!!same});
+  }
+  return{ids,bad,full};
+}
+
+/* ---------- комнаты ---------- */
+const stKey=id=>"hodilka-room-"+id;
+const rooms=()=>ls.get(ROOMSKEY)||[];
+const saveRooms=r=>ls.set(ROOMSKEY,r);
+function resetState(st){
+  const keep=(st.players||[]).map(p=>({...p,pos:0,ok:0,bad:0,place:0}));
+  return Object.assign(fresh(),{N:st.N||31,room:st.room||"",kicked:st.kicked||[],players:keep});
+}
+function createRoom(name,set){const id=rid(6).toLowerCase(),r=rooms();r.unshift({id,name,set,created:Date.now()});saveRooms(r);return id;}
+function goRoom(id){location.hash="k-"+id;}
+function goLobby(){location.href=location.href.split("#")[0]+"#";if(MODE!=="lobby")setTimeout(()=>location.reload(),0);}
+/* стереть комнату на сервере связи и сообщить ученикам, что она закрыта */
+function wipeRoom(code,c){
+  return new Promise(ok=>{
+    const own=!c,b=base(code);let done=false;
+    const fin=v=>{if(done)return;done=true;clearTimeout(t);if(own&&c)try{c.end(true)}catch(e){}ok(v);};
+    const t=setTimeout(()=>fin(false),8000);
+    if(!window.mqtt)return fin(false);
+    if(own)c=mqtt.connect(TESTB||BROKERS[+code.slice(-1)||0]||BROKERS[0],{clientId:"hz"+rid(10).toLowerCase(),connectTimeout:7000,reconnectPeriod:0,clean:true});
+    const go=()=>{c.publish(b+"state","",{qos:1,retain:true});c.publish(b+"set","",{qos:1,retain:true});c.publish(b+"state",JSON.stringify({closed:true}),{qos:1},e=>fin(!e));};
+    if(c.connected)go();else{c.once("connect",go);c.on("error",()=>{});}
+  });
+}
+async function wipePending(){for(const code of ls.get(WIPEKEY)||[])if(await wipeRoom(code))ls.set(WIPEKEY,(ls.get(WIPEKEY)||[]).filter(x=>x!==code));}
+async function deleteRoom(id){
+  const st=ls.get(stKey(id))||{},code=id===ROOM_ID?S.room||st.room:st.room,mineNow=id===ROOM_ID;
+  if(mineNow)dead=true;
+  saveRooms(rooms().filter(r=>r.id!==id));try{localStorage.removeItem(stKey(id))}catch(e){}
+  if(code){ls.set(WIPEKEY,[...(ls.get(WIPEKEY)||[]),code]);
+    const p=wipeRoom(code,mineNow&&cli&&cli.connected?cli:null).then(v=>{if(v)ls.set(WIPEKEY,(ls.get(WIPEKEY)||[]).filter(x=>x!==code));});
+    if(mineNow)await p;}
+  if(mineNow)goLobby();else renderLobby();
+}
+/* сохранить настройки; новые вопросы в начатой игре = партия заново */
+function saveRoomCfg(id,name,set){
+  const r=rooms(),x=r.find(y=>y.id===id);if(!x)return;const changed=x.set!==set;x.name=name;x.set=set;saveRooms(r);
+  if(id===ROOM_ID){
+    RM=x;if(changed){S=resetState(S);undo=[];useSet(getSet(set));L=layout(S.N);buildBoard();}
+    render();
+  }else{if(changed){const st=ls.get(stKey(id));if(st)ls.set(stKey(id),resetState(st));}renderLobby();}
+}
+function renderLobby(){
+  if(MODE!=="lobby")return;
+  const st=r=>{const s=ls.get(stKey(r.id))||{},n=(s.players||[]).length,who=n?`${n} ${plural(n,"ученик","ученика","учеников")}`:"учеников пока нет";
+    return{code:s.room||"",txt:!s.phase||s.phase==="setup"?`Ещё не начали · ${who}`:s.phase==="over"?`Игра закончена · ${who}`:`Идёт игра · ${who}`,live:s.phase&&s.phase!=="setup"&&s.phase!=="over"};};
+  $("lobby").innerHTML=`<section><div class="lh"><h2>Мои комнаты</h2><button class="btn pri" data-d="new">Новая комната</button></div>
+  <div class="rooms">${rooms().map(r=>{const s=getSet(r.set),i=st(r);return `<article class="card room"><h3>${esc(r.name)}</h3>
+    <p class="rs">${s?`${esc(s.title)} · ${s.main.length} ${plural(s.main.length,"вопрос","вопроса","вопросов")}`:"Вопросы не выбраны"}</p>
+    <p class="hint"><span class="dot ${i.live?"on":""}"></span> ${i.txt}${i.code?` · код ${esc(i.code)}`:""}</p>
+    <div class="row"><button class="btn pri" data-d="open" data-id="${r.id}">Открыть</button><button class="btn" data-d="cfg" data-id="${r.id}">Настроить</button><button class="btn oro" data-d="ask" data-id="${r.id}">Удалить</button></div></article>`;}).join("")
+    ||`<div class="card empty"><p class="big">Комнат пока нет</p><p>Создай комнату, выбери вопросы нужного месяца и отправь ученикам ссылку.</p></div>`}</div></section>
+  <section><div class="lh"><h2>Вопросы по месяцам</h2><button class="btn" data-d="upload">Загрузить файл</button></div>
+  <ul class="sets">${allSets().map(s=>`<li><div><b>${esc(s.title)}</b><span class="hint">${setInfo(s)}</span></div><span class="sb"><button class="btn sm" data-d="edit" data-id="${s.id}">Открыть</button><button class="btn sm" data-d="save" data-id="${s.id}">Скачать</button>${builtin(s.id)?"":`<button class="btn sm oro" data-d="askset" data-id="${s.id}">Удалить</button>`}</span></li>`).join("")}</ul>
+  <p class="hint">Принимаются PDF зачёта, TXT и JSON. Файлы «ученикам» и «кураторам» можно выбрать сразу вместе. Комнаты и ответы хранятся только в этом браузере.</p><p class="ev bad" id="lmsg" hidden></p></section>`;
+}
+
+/* ---------- окно настроек ---------- */
+let D=null;
+function openCfg(id){
+  const r=id?rooms().find(x=>x.id===id):null,first=allSets()[0];
+  D={v:"room",id,name:r?r.name:"",set:r?r.set:first&&first.id,msg:"",tone:""};renderDlg();
+}
+function openEdit(id,back){const s=getSet(id);if(!s)return;D={v:"edit",id,back,s:JSON.parse(JSON.stringify(s)),msg:""};renderDlg();}
+function started(id){const s=id===ROOM_ID&&MODE==="host"?S:ls.get(stKey(id))||{};return !!s.phase&&s.phase!=="setup";}
+function renderDlg(){
+  const M=$("dlg");document.body.style.overflow=D?"hidden":"";if(!D){M.innerHTML="";return;}
+  const old=M.querySelector(".card"),top=old&&M.dataset.v===D.v?old.scrollTop:0;M.dataset.v=D.v;let h="";
+  const msg=D.msg?`<p class="ev ${D.tone}" role="status">${esc(D.msg)}</p>`:"";
+  if(D.v==="room"){
+    const r=D.id?rooms().find(x=>x.id===D.id):null;
+    h=`<h2>${r?"Настройки комнаты":"Новая комната"}</h2>
+    <h3><label for="dname">Название</label></h3><input type="text" id="dname" maxlength="40" placeholder="Например, Зачёт декабрь" value="${esc(D.name)}" style="width:100%">
+    <h3>Вопросы</h3><div class="pick" role="radiogroup">${allSets().map(s=>`<label class="${s.id===D.set?"on":""}"><input type="radio" name="dset" value="${s.id}" ${s.id===D.set?"checked":""}><span><b>${esc(s.title)}</b><small>${setInfo(s)}</small></span></label>`).join("")}</div>
+    <button class="drop" data-d="upload"><b>${D.load?"Читаю файл…":"Загрузить файл с вопросами"}</b><span>PDF зачёта, TXT или JSON. Можно выбрать сразу два: ученикам и кураторам</span></button>${msg}
+    ${D.set?`<button class="link" data-d="edit" data-id="${D.set}">Проверить и поправить вопросы</button>`:""}
+    ${r&&r.set!==D.set&&started(D.id)?`<p class="ev bad">В комнате уже идёт игра. С новыми вопросами она начнётся заново, ученики и ссылка останутся.</p>`:""}
+    <div class="row"><button class="btn pri" data-d="ok" ${D.set&&!D.load?"":"disabled"}>${r?"Сохранить":"Создать и открыть"}</button><button class="btn" data-d="close">Отмена</button></div>
+    ${r?`<button class="link del" data-d="ask" data-id="${D.id}">Удалить комнату</button>`:""}`;
+  }else if(D.v==="ask"){
+    const r=rooms().find(x=>x.id===D.id);
+    h=`<h2>Удалить комнату?</h2><p><b>${esc(r?r.name:"")}</b>: партия и очки пропадут, ссылка для учеников перестанет работать. Вернуть комнату нельзя. Вопросы останутся.</p>
+    <div class="row"><button class="btn orb" data-d="del" data-id="${D.id}" ${D.load?"disabled":""}>${D.load?"Удаляю…":"Удалить комнату"}</button><button class="btn" data-d="back">Отмена</button></div>`;
+  }else if(D.v==="askset"){
+    const s=getSet(D.id),u=rooms().filter(r=>r.set===D.id);
+    h=u.length?`<h2>Набор занят</h2><p>Вопросы «${esc(s.title)}» стоят в комнате ${u.map(r=>"«"+esc(r.name)+"»").join(", ")}. Сначала выбери там другие вопросы или удали комнату.</p><div class="row"><button class="btn pri" data-d="close">Понятно</button></div>`
+      :`<h2>Удалить вопросы?</h2><p>Набор <b>${esc(s.title)}</b> исчезнет из этого браузера вместе с ответами.</p><div class="row"><button class="btn orb" data-d="delset" data-id="${D.id}">Удалить набор</button><button class="btn" data-d="close">Отмена</button></div>`;
+  }else if(D.v==="edit"){
+    const s=D.s,f=(l,k,i,v,rows)=>`<label class="f"><span>${l}</span>${rows?`<textarea rows="${rows}" data-e="${k}" data-i="${i}">${esc(v)}</textarea>`:`<input type="text" data-e="${k}" data-i="${i}" value="${esc(v)}">`}</label>`;
+    h=`<h2>Вопросы</h2><label class="f"><span>Название набора</span><input type="text" id="etitle" maxlength="60" value="${esc(s.title)}"></label>
+    <h3>Основные: ${s.main.length}</h3><div class="ed">${s.main.map((m,i)=>`<details data-k="m${i}" ${D.open==="m"+i?"open":""}><summary><span class="qn">${i+1}</span><span>${fmt(m.q)||"Новый вопрос"}${m.a?"":' <i class="no">нет ответа</i>'}</span></summary>${f("Тема","t",i,m.t)}${f("Вопрос","q",i,m.q,2)}${f("Ответ","a",i,m.a,4)}${f("Зачтено, если","c",i,m.c,2)}<button class="link del" data-d="rm" data-i="${i}">Убрать вопрос</button></details>`).join("")}</div>
+    <button class="btn sm" data-d="add">Добавить вопрос</button>
+    <h3>Короткие, для клеток ★ и −3: ${s.blitz.length}</h3>${s.blitz.length?"":'<p class="hint">Коротких вопросов нет, поэтому на этих клетках будут выпадать основные.</p>'}<div class="ed">${s.blitz.map((b,i)=>`<details data-k="b${i}" ${D.open==="b"+i?"open":""}><summary><span class="qn t">${i+1}</span><span>${fmt(b.q)||"Новый вопрос"}${b.a?"":' <i class="no">нет ответа</i>'}</span></summary>${f("Вопрос","bq",i,b.q,2)}${f("Ответ","ba",i,b.a,2)}<button class="link del" data-d="rmb" data-i="${i}">Убрать вопрос</button></details>`).join("")}</div>
+    <button class="btn sm" data-d="addb">Добавить короткий вопрос</button>${msg}
+    <div class="row stick"><button class="btn pri" data-d="saveset">Сохранить</button><button class="btn" data-d="back">Отмена</button></div>`;
+  }
+  M.innerHTML=`<div class="modal"><div class="card ${D.v==="edit"?"wide":""}" role="dialog" aria-modal="true">${h}</div></div>`;M.querySelector(".card").scrollTop=top;
+}
+document.addEventListener("input",e=>{
+  if(!D)return;const t=e.target;
+  if(t.id==="dname")D.name=t.value;else if(t.id==="etitle")D.s.title=t.value;
+  else if(t.name==="dset"){D.set=t.value;D.msg="";renderDlg();const c=document.querySelector('#dlg input[name="dset"]:checked');if(c)c.focus();}
+  else if(t.dataset.e){const i=+t.dataset.i,k=t.dataset.e;if(k[0]==="b")D.s.blitz[i][k[1]]=t.value;else D.s.main[i][k]=t.value;}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&D&&e.target.id==="dname"){const b=document.querySelector('#dlg [data-d="ok"]:not([disabled])');if(b)b.click();}if(e.key==="Escape"&&D&&!D.load){D=D.back||null;renderDlg();}});
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-d]");if(!t)return;const d=t.dataset.d,id=t.dataset.id;
+  if(d==="lobby")goLobby();
+  else if(d==="new")openCfg(null);
+  else if(d==="open")goRoom(id);
+  else if(d==="cfg"&&!busy)openCfg(id||ROOM_ID);
+  else if(d==="close"){D=null;renderDlg();}
+  else if(d==="back"){D=D.back||null;renderDlg();}
+  else if(d==="ask"){D={v:"ask",id,back:D&&D.v==="room"?D:null};renderDlg();}
+  else if(d==="askset"){D={v:"askset",id};renderDlg();}
+  else if(d==="del"){D.load=true;renderDlg();await deleteRoom(id);D=null;renderDlg();}
+  else if(d==="delset"){LIB=ls.get(SETSKEY)||{};delete LIB[id];ls.set(SETSKEY,LIB);D=null;renderDlg();renderLobby();}
+  else if(d==="upload")$("qfile").click();
+  else if(d==="edit")openEdit(id,D);
+  else if(d==="ok"){
+    const s=getSet(D.set),name=D.name.replace(/\s+/g," ").trim()||"Зачёт · "+s.title;
+    if(D.id){const x=D;D=null;renderDlg();saveRoomCfg(x.id,name,x.set);}
+    else{const n=createRoom(name,D.set);D=null;renderDlg();goRoom(n);}
+  }
+  else if(d==="add"){D.s.main.push({t:"",q:"",a:"",c:""});D.open="m"+(D.s.main.length-1);renderDlg();}
+  else if(d==="addb"){D.s.blitz.push({q:"",a:""});D.open="b"+(D.s.blitz.length-1);renderDlg();}
+  else if(d==="rm"){D.s.main.splice(+t.dataset.i,1);D.open="";renderDlg();}
+  else if(d==="rmb"){D.s.blitz.splice(+t.dataset.i,1);D.open="";renderDlg();}
+  else if(d==="saveset"){
+    const s=QParse.fromJSON(D.s,"Набор");if(!s.main.length){D.msg="Нужен хотя бы один основной вопрос.";D.tone="bad";renderDlg();return;}
+    if(!putSet(D.id,s)){D.msg="В браузере закончилось место, сохранить не получилось.";D.tone="bad";renderDlg();return;}
+    if(MODE==="host"&&RM.set===D.id){undo=[];useSet(getSet(D.id));render();}
+    D=D.back||null;renderDlg();renderLobby();
+  }
+  else if(d==="save"){
+    const s=getSet(id),u=URL.createObjectURL(new Blob([JSON.stringify({title:s.title,main:s.main,blitz:s.blitz},null,1)],{type:"application/json"})),a=document.createElement("a");
+    a.href=u;a.download=s.title.replace(/[^A-Za-zА-Яа-яЁё0-9 _-]+/g,"").replace(/ +/g," ").trim()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  }
+});
+$("qfile").onchange=async e=>{
+  const fs=[...e.target.files];e.target.value="";if(!fs.length)return;const mine=D&&D.v==="room"?D:null;
+  if(mine){mine.load=true;mine.msg="";renderDlg();}
+  const r=await importFiles(fs);let msg,tone="ok";
+  if(!r.ids.length){msg=`Не нашёл вопросов в файле ${r.bad.join(", ")}. Нужны строки вида «1. Вопрос», «Ответ. …», «Зачтено, если: …».`;tone="bad";}
+  else{const s=getSet(r.ids[0].id);msg=`${s.title}: ${setInfo(s)}.${r.bad.length?` Не прочитал: ${r.bad.join(", ")}.`:""}`;if(r.full){msg="В браузере закончилось место: набор не сохранится после перезагрузки.";tone="bad";}
+    if(MODE==="host"&&r.ids.some(x=>x.id===RM.set)){undo=[];useSet(getSet(RM.set));render();}}
+  if(mine){mine.load=false;mine.msg=msg;mine.tone=tone;if(r.ids.length)mine.set=r.ids[0].id;if(D===mine)renderDlg();}
+  renderLobby();const l=$("lmsg");if(l&&!mine){l.hidden=false;l.textContent=msg;l.className="ev "+tone;}
+};
+/* изменения из соседней вкладки */
+window.addEventListener("storage",e=>{
+  if(e.key===SETSKEY){LIB=ls.get(SETSKEY)||{};if(MODE==="host"&&getSet(RM.set)){useSet(getSet(RM.set));render();}}
+  if(MODE==="host"&&e.key===ROOMSKEY){const x=rooms().find(r=>r.id===ROOM_ID);if(!x){dead=true;goLobby();}else if(x.set!==RM.set){dead=true;location.reload();}else RM=x;}
+  if(MODE==="lobby"&&!D)renderLobby();
+});
+window.addEventListener("hashchange",()=>location.reload());
+
+setInterval(()=>{if(MODE==="view"&&S.rolling){const d=$("die");if(d)d.outerHTML=dieHTML(1+Math.floor(Math.random()*6),true);}},90);
 const ro=new ResizeObserver(()=>{if(G&&boardMode()!==G.mode)buildBoard();});
-buildBoard();ro.observe($("board"));render();
-if(HOST)for(const p of S.players)if(p.cid)lastSeen[p.cid]=Date.now();
-setTimeout(()=>{if(!HOST&&!gotState)renderModal();},12500);
-loadLib(0);
+if(MODE==="lobby"){renderLobby();loadLib(0);}
+else{
+  if(HOST){useSet(getSet(RM.set)||allSets()[0]);for(const p of S.players)if(p.cid)lastSeen[p.cid]=Date.now();}
+  buildBoard();ro.observe($("board"));render();
+  setTimeout(()=>{if(!HOST&&!gotState)renderModal();},12500);
+  loadLib(0);
+}
 }
 </script>
 </body>
